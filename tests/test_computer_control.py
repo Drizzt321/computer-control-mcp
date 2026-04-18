@@ -161,22 +161,31 @@ async def test_take_screenshot():
     assert True, "Successfully tested screenshot with downloads"
 
 
+def _scroll_text(results):
+    # FastMCP's call_tool returns (content_list, structured_dict).
+    # content_list is the list of TextContent items. Prefer the structured
+    # dict's 'result' field when present; fall back to joining content texts.
+    content, structured = results
+    if isinstance(structured, dict) and "result" in structured:
+        return structured["result"]
+    return "".join(getattr(item, "text", "") for item in content)
+
+
 # Test scroll_wheel tool — current cursor position
 @pytest.mark.asyncio
 async def test_scroll_wheel_at_cursor_position():
     """scroll_wheel with no x/y scrolls at the current cursor position."""
-    results = await mcp.call_tool("scroll_wheel", {"clicks": 1})
+    request = {"clicks": 1}
+    results = await mcp.call_tool("scroll_wheel", request)
+    text = _scroll_text(results)
+    print_json_data("scroll_wheel cursor", request, text)
 
-    for item in results:
-        if hasattr(item, "text"):
-            text = item.text
-            print_json_data("scroll_wheel cursor", {"clicks": 1}, text)
-            assert "Successfully scrolled" in text or "Error" in text, (
-                f"Unexpected response: {text}"
-            )
-            if "Successfully scrolled" in text:
-                assert "1 clicks" in text
-                assert "cursor position" in text
+    assert "Successfully scrolled" in text or "Error" in text, (
+        f"Unexpected response: {text}"
+    )
+    if "Successfully scrolled" in text:
+        assert "1 clicks" in text
+        assert "cursor position" in text
 
 
 # Test scroll_wheel tool — explicit screen coordinates
@@ -185,17 +194,15 @@ async def test_scroll_wheel_at_explicit_position():
     """scroll_wheel with x and y scrolls at the specified coordinates."""
     request = {"clicks": -1, "x": 400, "y": 300}
     results = await mcp.call_tool("scroll_wheel", request)
+    text = _scroll_text(results)
+    print_json_data("scroll_wheel explicit", request, text)
 
-    for item in results:
-        if hasattr(item, "text"):
-            text = item.text
-            print_json_data("scroll_wheel explicit", request, text)
-            assert "Successfully scrolled" in text or "Error" in text, (
-                f"Unexpected response: {text}"
-            )
-            if "Successfully scrolled" in text:
-                assert "-1 clicks" in text
-                assert "(400, 300)" in text
+    assert "Successfully scrolled" in text or "Error" in text, (
+        f"Unexpected response: {text}"
+    )
+    if "Successfully scrolled" in text:
+        assert "-1 clicks" in text
+        assert "(400, 300)" in text
 
 
 # Test scroll_wheel tool — partial args (x only) rejected
@@ -204,15 +211,12 @@ async def test_scroll_wheel_rejects_x_only():
     """scroll_wheel with only x returns an error without scrolling."""
     request = {"clicks": 1, "x": 400}
     results = await mcp.call_tool("scroll_wheel", request)
+    text = _scroll_text(results)
+    print_json_data("scroll_wheel x-only", request, text)
 
-    saw_error = False
-    for item in results:
-        if hasattr(item, "text"):
-            text = item.text
-            print_json_data("scroll_wheel x-only", request, text)
-            if "Error" in text and "x and y must both" in text:
-                saw_error = True
-    assert saw_error, "Expected partial-arg error message"
+    assert "Error" in text and "x and y must both" in text, (
+        f"Expected partial-arg error, got: {text}"
+    )
 
 
 # Test scroll_wheel tool — partial args (y only) rejected
@@ -221,12 +225,9 @@ async def test_scroll_wheel_rejects_y_only():
     """scroll_wheel with only y returns an error without scrolling."""
     request = {"clicks": 1, "y": 300}
     results = await mcp.call_tool("scroll_wheel", request)
+    text = _scroll_text(results)
+    print_json_data("scroll_wheel y-only", request, text)
 
-    saw_error = False
-    for item in results:
-        if hasattr(item, "text"):
-            text = item.text
-            print_json_data("scroll_wheel y-only", request, text)
-            if "Error" in text and "x and y must both" in text:
-                saw_error = True
-    assert saw_error, "Expected partial-arg error message"
+    assert "Error" in text and "x and y must both" in text, (
+        f"Expected partial-arg error, got: {text}"
+    )
