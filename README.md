@@ -124,6 +124,7 @@ When this variable is set, any window whose title contains any of the specified 
 - `drag_mouse(from_x: int, from_y: int, to_x: int, to_y: int, duration: float = 0.5)`: Drag mouse from one position to another
 - `mouse_down(button: str = "left")`: Hold down a mouse button ('left', 'right', 'middle')
 - `mouse_up(button: str = "left")`: Release a mouse button ('left', 'right', 'middle')
+- `scroll_wheel(clicks: int, x: int = None, y: int = None)`: Scroll the mouse wheel. Positive clicks scroll up, negative scroll down. Fires at cursor position by default, or at (x, y) if both are provided.
 
 ### Keyboard Control
 - `type_text(text: str)`: Type the specified text at current cursor position

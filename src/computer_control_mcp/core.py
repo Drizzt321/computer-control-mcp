@@ -808,6 +808,46 @@ async def drag_mouse(
         return f"Error dragging from ({from_x}, {from_y}) to ({to_x}, {to_y}): {str(e)}"
 
 
+@mcp.tool()
+def scroll_wheel(clicks: int, x: int = None, y: int = None) -> str:
+    """Scroll the mouse wheel by the specified number of clicks.
+
+    Positive `clicks` scroll up; negative scroll down. Scrolls at the
+    cursor's current screen position by default. If `x` and `y` are both
+    provided, the cursor is moved to (x, y) and the scroll fires at that
+    position. Passing only one of x/y is an error.
+
+    On Windows and macOS this generates native mouse-wheel events. On
+    Linux it fires X11 button-4 (up) / button-5 (down) events via
+    xdotool, which XWayland clients receive as mouse-wheel events.
+    Wayland-native clients without XWayland will not receive these.
+
+    Args:
+        clicks: Integer number of scroll-wheel clicks. Positive = up,
+            negative = down. Typical useful range: -10 to 10.
+        x: Optional screen X coordinate. When provided with y, cursor is
+            moved to that position before scrolling. Must be used with y.
+        y: Optional screen Y coordinate. When provided with x, cursor is
+            moved to that position before scrolling. Must be used with x.
+
+    Returns:
+        Status string describing what was scrolled.
+    """
+    try:
+        if (x is None) != (y is None):
+            return (
+                f"Error scrolling {clicks} clicks: x and y must both be "
+                f"provided or both omitted (got x={x}, y={y})"
+            )
+        if x is not None and y is not None:
+            pyautogui.scroll(clicks, x=x, y=y)
+            return f"Successfully scrolled {clicks} clicks at ({x}, {y})"
+        pyautogui.scroll(clicks)
+        return f"Successfully scrolled {clicks} clicks at cursor position"
+    except Exception as e:
+        return f"Error scrolling {clicks} clicks: {str(e)}"
+
+
 import pyautogui
 from typing import Union, List
 
